@@ -1419,6 +1419,20 @@ function evalInst(plan, res, inst) {
   };
 }
 
+// Reihenfolge Schleifenimpedanz / Kurzschlussstrom – Einstellung je Gerät, nicht im Plan
+const MESSFOLGE_KEY = 'sp_messfolge_ik_zuerst';
+function useIkZuerst() {
+  const lies = () => { try { return localStorage.getItem(MESSFOLGE_KEY) === '1'; } catch { return false; } };
+  const [ikZuerst, setIkZuerst] = useState(lies);
+  useEffect(() => {
+    const neu = () => setIkZuerst(lies());
+    window.addEventListener('sp-messfolge', neu);
+    return () => window.removeEventListener('sp-messfolge', neu);
+  }, []);
+  const setzen = (v) => { try { localStorage.setItem(MESSFOLGE_KEY, v ? '1' : '0'); } catch {} window.dispatchEvent(new Event('sp-messfolge')); };
+  return [ikZuerst, setzen];
+}
+
 function NumInput({ value, ok, onChange }) {
   return (
     <input
@@ -1466,6 +1480,7 @@ function BtAnPc({ bluetooth: bt }) {
 }
 
 function PruefungTab({ plan, setPlan, sitzungAktiv, notify, bild, bluetooth }) {
+  const [ikZuerst, setIkZuerst] = useIkZuerst();
   const [openId,   setOpenId]   = useState(null);
   const [metaOpen, setMetaOpen] = useState(false);
   const [pdf,      setPdf]      = useState(null); // null | 'Seite 2/5' …
@@ -1546,6 +1561,12 @@ function PruefungTab({ plan, setPlan, sitzungAktiv, notify, bild, bluetooth }) {
               value={meta.netType || ''}
               onChange={v => updMeta({ netType: meta.netType === v ? '' : v })}
             />
+            <label className="field-label" style={{ marginTop: 12 }}>Messreihenfolge</label>
+            <Segmented
+              options={[['zs', 'Z_s, dann I_k'], ['ik', 'I_k, dann Z_s']]}
+              value={ikZuerst ? 'ik' : 'zs'}
+              onChange={v => setIkZuerst(v === 'ik')}
+            />
             <label className="field-label" style={{ marginTop: 12 }}>Unterschrift fürs PDF (bleibt auf diesem Handy)</label>
             <div className="bild-row">
               {bild.sign
@@ -1614,6 +1635,8 @@ function PruefungTab({ plan, setPlan, sitzungAktiv, notify, bild, bluetooth }) {
 }
 
 function InspDetail({ plan, inst, res, setRes, pos, total, onBack, onPrev, onNext }) {
+  const [ikZuerst] = useIkZuerst();
+  const paar = (zs, ik) => ikZuerst ? <>{ik}{zs}</> : <>{zs}{ik}</>;
   const rootRef = useRef(null);
   useEffect(() => { rootRef.current?.closest('.app-main')?.scrollTo(0, 0); }, []);
 
@@ -1700,14 +1723,14 @@ function InspDetail({ plan, inst, res, setRes, pos, total, onBack, onPrev, onNex
       <div className="section">
         <div className="section-title">Schleifenimpedanz Eingang</div>
         <div className="meas-grid meas-grid--2">
-          <label className="meas-cell">
+          {paar(<label className="meas-cell">
             <span className="meas-label">Z_s (Ω)</span>
             <NumInput value={ir.zs} onChange={v => updIR({ zs: v })} />
-          </label>
+          </label>,
           <label className="meas-cell">
             <span className="meas-label">I_k (A)</span>
             <NumInput value={ir.ik} onChange={v => updIR({ ik: v })} />
-          </label>
+          </label>)}
         </div>
       </div>
 
@@ -1790,13 +1813,14 @@ function InspDetail({ plan, inst, res, setRes, pos, total, onBack, onPrev, onNex
                   {head(offBtn)}
                   <div className="phase-grid">
                     <span />
-                    <span className="meas-label">Z_s (Ω)</span>
-                    <span className="meas-label">I_k (A)</span>
+                    {paar(<span className="meas-label">Z_s (Ω)</span>, <span className="meas-label">I_k (A)</span>)}
                     {PHASES.map(ph => (
                       <React.Fragment key={ph}>
                         <span className="phase-label">{ph}</span>
-                        <NumInput value={or[`zs${ph}`]} ok={chk(or[`zs${ph}`], undefined, row.zsLim)} onChange={v => updOR(row.oid, { [`zs${ph}`]: v })} />
-                        <NumInput value={or[`ik${ph}`]} ok={chk(or[`ik${ph}`], row.ikLim, undefined)} onChange={v => updOR(row.oid, { [`ik${ph}`]: v })} />
+                        {paar(
+                          <NumInput value={or[`zs${ph}`]} ok={chk(or[`zs${ph}`], undefined, row.zsLim)} onChange={v => updOR(row.oid, { [`zs${ph}`]: v })} />,
+                          <NumInput value={or[`ik${ph}`]} ok={chk(or[`ik${ph}`], row.ikLim, undefined)} onChange={v => updOR(row.oid, { [`ik${ph}`]: v })} />
+                        )}
                       </React.Fragment>
                     ))}
                   </div>
@@ -1809,14 +1833,14 @@ function InspDetail({ plan, inst, res, setRes, pos, total, onBack, onPrev, onNex
               <div key={row.oid} className="sub-row">
                 {head(offBtn)}
                 <div className="meas-grid meas-grid--2">
-                  <label className="meas-cell">
+                  {paar(<label className="meas-cell">
                     <span className="meas-label">Z_s (Ω)</span>
                     <NumInput value={or.zs} ok={chk(or.zs, undefined, row.zsLim)} onChange={v => updOR(row.oid, { zs: v })} />
-                  </label>
+                  </label>,
                   <label className="meas-cell">
                     <span className="meas-label">I_k (A)</span>
                     <NumInput value={or.ik} ok={chk(or.ik, row.ikLim, undefined)} onChange={v => updOR(row.oid, { ik: v })} />
-                  </label>
+                  </label>)}
                 </div>
                 <div className="meas-hint">{lim}</div>
               </div>
