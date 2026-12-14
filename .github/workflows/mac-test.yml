@@ -23,6 +23,7 @@ jobs:
         run: npm test
         env:
           UPDATE_NETZTEST: 1
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Package
         run: npx electron-builder --mac --publish never

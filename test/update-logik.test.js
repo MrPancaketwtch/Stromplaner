@@ -53,7 +53,11 @@ test('Notizen aus dem Release-Text', () => {
 // Echte Releases auf GitHub – nur mit UPDATE_NETZTEST=1 (im Workflow „macOS Test-Build“)
 test('GitHub-Releases: DMGs der neuesten Version gefunden', { skip: !process.env.UPDATE_NETZTEST }, async () => {
   const res = await fetch('https://api.github.com/repos/MrPancaketwtch/Stromplaner/releases?per_page=30', {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Stromplaner-Updater-Test' },
+    headers: {
+      Accept: 'application/vnd.github+json', 'User-Agent': 'Stromplaner-Updater-Test',
+      // Im Workflow mit Token – sonst greift auf den geteilten Runnern das Limit für anonyme Abfragen (403)
+      ...(process.env.GITHUB_TOKEN ? { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN } : {}),
+    },
   });
   assert.equal(res.status, 200);
   const r = neuesteRelease(await res.json(), { aktuell: '0.0.1' });
