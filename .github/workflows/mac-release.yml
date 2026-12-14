@@ -1,0 +1,60 @@
+name: macOS nachbauen
+
+# Baut die macOS-DMGs für ein schon veröffentlichtes Release nach und hängt sie an –
+# etwa wenn der Mac-Job im Release-Lauf keinen Runner bekommen hat. Danach wird der Release-Text erneuert.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release-Tag, z. B. v1.6.0'
+        required: true
+      runner:
+        description: 'macOS-Runner (Intel-Runner bauen auch die Apple-Silicon-DMG)'
+        type: choice
+        default: macos-15-intel
+        options: [macos-15-intel, macos-latest]
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      # Release-Text-Skript immer vom aktuellen Stand
+      - uses: actions/checkout@v4
+        with:
+          path: werkzeug
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - run: npm install
+      - run: npm run build
+
+      - name: Package
+        run: npx electron-builder --mac --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: An Release anhängen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          shopt -s nullglob
+          DATEIEN=(dist/*.dmg dist/*.dmg.blockmap dist/*.zip dist/*.zip.blockmap dist/latest-mac.yml)
+          ls -la "${DATEIEN[@]}"
+          gh release upload "${{ inputs.tag }}" "${DATEIEN[@]}" --clobber
+
+      - name: Release-Text
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: bash werkzeug/scripts/release-notizen.sh "${{ inputs.tag }}"

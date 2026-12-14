@@ -32,7 +32,9 @@ jobs:
     needs: create-release
     strategy:
       matrix:
-        os: [windows-latest, macos-latest]
+        # Intel-Mac: auf den Apple-Silicon-Runnern gibt es oft keinen freien Platz (Job bricht nach 15 Min ab).
+        # Er baut beide DMGs. macos-15-intel gibt es laut GitHub bis Herbst 2027.
+        os: [windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -68,34 +70,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          VERSION="${{ github.ref_name }}"
-          V="${VERSION#v}"
-          BETA=""
-          case "$V" in *-*) BETA="> **Beta-Version zum Testen** – kann noch Fehler enthalten. Installierte Stromplaner-Versionen aktualisieren sich nicht automatisch auf Betas; wer eine Beta installiert, bekommt spätere Betas und die fertige Version als Update."; esac
-          # „## Neu in …“ liest auch der Update-Dialog auf dem Mac
-          NEU="$(node scripts/changelog-notizen.js "$V")"
-          cat > /tmp/notes.md << NOTES
-          ${BETA}
-
-          ${NEU}
-
-          ## Herunterladen
-
-          | Plattform | Datei |
-          |---|---|
-          | 🪟 **Windows** | \`Stromplaner-Setup-${V}.exe\` |
-          | 🍎 **macOS (Apple Silicon / M-Series)** | \`Stromplaner-${V}-arm64.dmg\` |
-          | 🍎 **macOS (Intel)** | \`Stromplaner-${V}.dmg\` |
-          | 🤖 **Android (Handy-App)** | \`Stromplaner-${V}.apk\` |
-          | 🌐 **PWA (Web)** | [Jetzt öffnen](https://mrpancaketwtch.github.io/Stromplaner/) |
-
-          > **macOS-Hinweis:** Beim ersten Öffnen meldet macOS, dass die App nicht überprüft werden kann. Dann unter **Systemeinstellungen → Datenschutz & Sicherheit** ganz unten **Dennoch öffnen** wählen (bis macOS 14 geht auch Rechtsklick auf die App → **Öffnen**).
-          >
-          > **Android:** Die APK wird einige Minuten nach den Desktop-Dateien angehängt. Zum Installieren „Installation aus unbekannten Quellen“ für den Browser bzw. Dateimanager erlauben.
-
-          ---
-
-          Die anderen Dateien (\`.yml\`, \`.blockmap\`, \`.zip\`) werden intern für automatische In-App-Updates benötigt und müssen nicht manuell heruntergeladen werden.
-          NOTES
-          gh release edit "$VERSION" --repo "$GH_REPO" --notes-file /tmp/notes.md
+        run: bash scripts/release-notizen.sh "${{ github.ref_name }}"
