@@ -29067,11 +29067,12 @@ button:active { filter: brightness(0.95); }
     if (as !== bs) return as - bs;
     return a.label.localeCompare(b.label, "de", { numeric: true });
   });
+  var U_NENN = (threePhase) => threePhase ? 400 : 230;
   var calcVoltDrop = (I, l, A, cosPhi, threePhase) => {
     if (!+l || !+A || !+cosPhi) return null;
     const fac = threePhase ? Math.sqrt(3) : 2;
     const duV = fac * +I * +l * +cosPhi / (KAPPA_CU * +A);
-    return { V: round2(duV), pct: round2(duV / 230 * 100) };
+    return { V: round2(duV), pct: round2(duV / U_NENN(threePhase) * 100) };
   };
   var SICHT_ITEMS = [
     "Schaltger\xE4te",
@@ -29544,16 +29545,17 @@ html,body{margin:0;padding:0;background:#2a2724;font-family:var(--ep-font)}*{box
     }
     return { base, fTotal: round22(f), izul: round22(base * f) };
   };
+  var U_NENN2 = (threePhase) => threePhase ? 400 : 230;
   var calcVoltDrop2 = (I, l, A, cosPhi, threePhase) => {
     if (!+l || !+A || !+cosPhi) return null;
     const fac = threePhase ? Math.sqrt(3) : 2;
     const duV = fac * +I * +l * +cosPhi / (KAPPA_CU2 * +A);
-    return { V: round22(duV), pct: round22(duV / 230 * 100) };
+    return { V: round22(duV), pct: round22(duV / U_NENN2(threePhase) * 100) };
   };
   var minCsVoltDrop = (I, l, cosPhi, threePhase, maxPct = 3) => {
     if (!+l || !+cosPhi || !+I) return null;
     const fac = threePhase ? Math.sqrt(3) : 2;
-    return round22(fac * +I * +l * +cosPhi / (KAPPA_CU2 * (maxPct / 100) * 230));
+    return round22(fac * +I * +l * +cosPhi / (KAPPA_CU2 * (maxPct / 100) * U_NENN2(threePhase)));
   };
   function stromplanHtml(plan, { logo = "", schaltbildSvg = "" } = {}) {
     const meta = plan.meta || {};
@@ -30342,16 +30344,17 @@ html,body{margin:0;padding:0;background:#2a2724;font-family:var(--ep-font)}*{box
     }
     return { base, fTotal: round23(f), izul: round23(base * f) };
   };
+  var U_NENN3 = (threePhase) => threePhase ? 400 : 230;
   var calcVoltDrop3 = (I, l, A, cosPhi, threePhase) => {
     if (!+l || !+A || !+cosPhi) return null;
     const fac = threePhase ? Math.sqrt(3) : 2;
     const duV = fac * +I * +l * +cosPhi / (KAPPA_CU3 * +A);
-    return { V: round23(duV), pct: round23(duV / 230 * 100) };
+    return { V: round23(duV), pct: round23(duV / U_NENN3(threePhase) * 100) };
   };
   var minCsVoltDrop2 = (I, l, cosPhi, threePhase, maxPct = 3) => {
     if (!+l || !+cosPhi || !+I) return null;
     const fac = threePhase ? Math.sqrt(3) : 2;
-    return round23(fac * +I * +l * +cosPhi / (KAPPA_CU3 * (maxPct / 100) * 230));
+    return round23(fac * +I * +l * +cosPhi / (KAPPA_CU3 * (maxPct / 100) * U_NENN3(threePhase)));
   };
   var CONN_SORTED_ENTRIES = Object.entries(CONN3).sort((a, b) => a[1].label.localeCompare(b[1].label, "de"));
   var changelogFor = (v) => CHANGELOG[v] || CHANGELOG[String(v || "").split("-")[0]] || [];

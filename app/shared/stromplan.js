@@ -39,16 +39,19 @@ const calcDim = (cableA, fTemp, fAdern, fLagen, fArt, fN) => {
   }
   return { base, fTotal:round2(f), izul:round2(base*f) };
 };
+// ΔU bezogen auf die Nennspannung des Systems: 3-phasig √3·I·l·cosφ/(κ·A) gegen 400 V
+// (Außenleiterspannung), 1-phasig 2·I·l·cosφ/(κ·A) gegen 230 V (DIN VDE 0100-520 Anh. G)
+const U_NENN = (threePhase) => threePhase ? 400 : 230;
 const calcVoltDrop = (I, l, A, cosPhi, threePhase) => {
   if(!+l||!+A||!+cosPhi) return null;
   const fac = threePhase ? Math.sqrt(3) : 2;
   const duV = fac * (+I) * (+l) * (+cosPhi) / (KAPPA_CU * (+A));
-  return { V: round2(duV), pct: round2(duV / 230 * 100) };
+  return { V: round2(duV), pct: round2(duV / U_NENN(threePhase) * 100) };
 };
 const minCsVoltDrop = (I, l, cosPhi, threePhase, maxPct=3) => {
   if(!+l||!+cosPhi||!+I) return null;
   const fac = threePhase ? Math.sqrt(3) : 2;
-  return round2(fac * (+I) * (+l) * (+cosPhi) / (KAPPA_CU * (maxPct/100) * 230));
+  return round2(fac * (+I) * (+l) * (+cosPhi) / (KAPPA_CU * (maxPct/100) * U_NENN(threePhase)));
 };
 
 /**
